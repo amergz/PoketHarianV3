@@ -29,20 +29,8 @@
  function validateAnalysis(a,categories){inspect(a,analysisSchema,'$.analysis');if(a.time){const t=a.time;if(t.kind==='explicit_months'){if(!t.startMonth||!t.endMonth||t.startMonth>t.endMonth)invalid('$.analysis.time','ordered startMonth/endMonth',t);}else if(t.kind!=='inherit'&&(!Number.isInteger(t.count)||t.count<1||t.count>(t.kind==='last_days'?366:24)))invalid('$.analysis.time.count','integer within supported range',t.count);}
  if(a.category!==null&&!(categories[a.type]||[]).some(c=>categoryKey(c)===categoryKey(a.category))){const e=Error('Kategori analisis tidak ditemui. Pilih kategori yang tersedia untuk jenis ini.');e.code='CATEGORY_NOT_FOUND';e.validation={path:'$.analysis.category',expected:'existing normalized read category',received:'string'};throw e;}return a;}
 
- // Deliberately narrow, auditable fallback for the reported purchase syntax.
- // General language and dates remain the provider's job, guarded by the schema.
- function reportedPurchases(ctx){
-  const parts=String(ctx.message||'').trim().split(/[,;\n]+/).map(s=>s.trim());
-  const matches=parts.map(p=>p.match(/^(7e|nasi kerabu)\s+RM\s*(\d+(?:\.\d{1,2})?)(?:\s+(?:masuk(?:kan)?(?:\s+(?:dalam|dlm))?(?:\s+(?:kategori|ketegori))?|kategori|ketegori)\s+(.+?))?[.!]?$/i));
-  if(!parts.length||parts.length>10||matches.some(m=>!m))return null;
-  return matches.map(m=>{const names=ctx.categories.expense||[],explicit=m[3]?.replace(/[.!]+$/,'').trim();
-   const candidates=explicit?names.filter(c=>categoryKey(c)===categoryKey(explicit)):categoryKey(m[1])==='nasi kerabu'?names.filter(c=>['makan','makanan','makanan & minuman','makan & minum'].includes(categoryKey(c))):[];
-   return {text:m[1],amount:Number(m[2]),date:ctx.referenceDate,type:'expense',category:candidates.length===1?candidates[0]:null,accountAlias:null,targetId:null,isBill:false};
-  });
- }
  function check(value,ctx){
   inspect(value,schema);if(value.receipt!=null){receiptCheck(value.receipt);if(value.operations.length||value.intent!=='clarify')throw Error('Bacaan resit mesti menunggu pengesahan.');}
-  if(['record','clarify'].includes(value.intent)&&!value.receipt){const purchases=reportedPurchases(ctx);if(purchases)value={...value,intent:'record',operations:purchases};}
   const segments=String(ctx.message||'').split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean);
   value={...value,operations:value.operations.map((o,index)=>{
    if(!o.type||o.type==='savings')return {...o};
@@ -59,7 +47,7 @@
   if(value.query){for(const k of ['start','end'])if(!core.dateValid(value.query[k]))invalid('$.query.'+k,'YYYY-MM-DD calendar date',value.query[k]);}
 
   if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!['intent','operations','clarification','query','analysis','receipt'].includes(k)))throw Error('Respons model tidak sah.');
-  if(!['record','correct','question','plan','clarify','other'].includes(value.intent)||!Array.isArray(value.operations)||value.operations.length>10||typeof value.clarification!=='string'||value.clarification.length>500)throw Error('Schema respons tidak sah.');
+  if(!['record','correct','question','plan','clarify','other'].includes(value.intent)||!Array.isArray(value.operations)||value.operations.length>10||typeof value.clarification!=='string'||value.clarification.length>1500)throw Error('Schema respons tidak sah.');
   if(!['record','correct'].includes(value.intent)&&value.operations.length)invalid('$.operations','empty for non-write intent',value.operations);
   if(value.intent==='correct'&&value.operations.length>1)throw Error('Pembetulan mesti satu rekod yang jelas.');
   const allowed=['text','amount','date','type','category','accountAlias','targetId','isBill'];
@@ -116,5 +104,17 @@
   }
   return s;
  }
- return {receiptSchema,receiptCheck,receiptIssues,schema,analysisSchema,timeSchema,categoryKey,analysisCategories,inspect,validateAnalysis,check,prepare,pendingCategory,undoState};
+ // Choice memory: only explicit user-confirmed pairs; applies only when the model left the category empty.
+ function applyMemory(op,memory,categories){
+  if(op.category!==null||!op.type||op.type==='savings'||!op.text)return op;
+  const hit=(memory||[]).find(m=>m.type===op.type&&m.key===categoryKey(op.text));
+  return hit&&(categories[op.type]||[]).includes(hit.category)?{...op,category:hit.category}:op;
+ }
+ function sanitizeMemory(v){
+  if(!Array.isArray(v)||v.length>200||v.some(m=>!m||typeof m.key!=='string'||!m.key||typeof m.text!=='string'||m.text.length>100||!['expense','income'].includes(m.type)||typeof m.category!=='string'||!m.category||m.category.length>100))throw Error('Memori pilihan tidak sah.');
+  return v;
+ }
+ function rememberChoice(memory,{text,type,category}){const key=categoryKey(text);return [...(memory||[]).filter(m=>!(m.key===key&&m.type===type)),{key,text:text.trim().slice(0,100),type,category}];}
+ function forgetChoice(memory,index){return (memory||[]).filter((_,i)=>i!==index);}
+ return {receiptSchema,receiptCheck,receiptIssues,schema,analysisSchema,timeSchema,categoryKey,analysisCategories,inspect,validateAnalysis,check,prepare,pendingCategory,undoState,applyMemory,sanitizeMemory,rememberChoice,forgetChoice};
 });

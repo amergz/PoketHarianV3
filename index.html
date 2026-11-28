@@ -52,10 +52,11 @@
 
         /* ===== SAIZ PAPARAN (Kecil / Sederhana / Besar) =====
            Skala keseluruhan UI supaya teks & butang lebih mudah ditekan. */
-        html { font-size: 16px; }
+        html { font-size: 15px; font-family: 'Poppins', system-ui, sans-serif; }
         html[data-font="small"]  { font-size: 14px; }
-        html[data-font="medium"] { font-size: 16px; }
-        html[data-font="large"]  { font-size: 18.5px; }
+        html[data-font="medium"] { font-size: 15px; }
+        html[data-font="large"]  { font-size: 17px; }
+        button, input, select, textarea { font-family: inherit; }
 
         /* Pastikan semua butang cukup besar untuk disentuh (garis panduan Android/iOS: min 44px)
            dan tidak terlindung oleh bar navigasi sistem (gesture bar iOS / navbar Android). */
@@ -160,7 +161,7 @@
         .tab-content > .p-6 { padding-left:20px; padding-right:20px; }
         .tab-content h2, .tab-content h3 { letter-spacing:-.025em; }
         .tab-content h3.uppercase { text-transform:none; letter-spacing:0; font-size:.875rem; }
-        input:not([type=checkbox]):not([type=range]):not([type=color]), select, textarea { min-height:44px; font-size:1rem!important; border:1px solid transparent; transition:border-color .2s,box-shadow .2s,background-color .2s; }
+        input:not([type=checkbox]):not([type=range]):not([type=color]), select, textarea { min-height:44px; font-size:max(16px,1rem)!important; border:1px solid transparent; transition:border-color .2s,box-shadow .2s,background-color .2s; }
         input:focus,select:focus,textarea:focus { border-color:#818cf8!important; box-shadow:0 0 0 4px #6366f115; }
         button { transition:background-color .2s,box-shadow .2s,transform .2s,color .2s; }
         button:focus-visible,[role=button]:focus-visible { outline:3px solid #818cf8; outline-offset:3px; }
@@ -479,9 +480,9 @@ canvas[data-interactive-line]:focus-visible { outline:2px solid var(--p-accent,#
 .line-chart-readout { margin-top:9px; font-size:.75rem; color:var(--p-muted,#64748b); min-height:2em; }
 @media(prefers-reduced-motion:reduce) { .nav-item.active i,button:hover > i,.neo-card .fa-chart-line,.profile-settings-symbol i { animation:none!important; } }
 </style>
-<link rel="stylesheet" href="css/phase1.css?v=categories-pwa-1"><script src="js/phase1-core.js?v=categories-pwa-1"></script>
-<script src="js/chat-contract.js?v=categories-pwa-1"></script>
-<script src="js/finance-analysis.js?v=categories-pwa-1"></script>
+<link rel="stylesheet" href="css/phase1.css?v=savings-play-1"><script src="js/phase1-core.js?v=savings-play-1"></script>
+<script src="js/chat-contract.js?v=savings-play-1"></script>
+<script src="js/finance-analysis.js?v=savings-play-1"></script>
 <script>try { PoketCore.recover(localStorage); } catch(e) { alert("Pemulihan storan gagal. Jangan tambah rekod sebelum storan dipulihkan: "+e.message); throw e; }</script>
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 antialiased flex justify-center transition-colors duration-300">
@@ -867,6 +868,9 @@ canvas[data-interactive-line]:focus-visible { outline:2px solid var(--p-accent,#
                     </div>
                 </div>
             </div>
+
+            <!-- Matlamat, cabaran, quest dan lencana (js/savings-play.js) -->
+            <div id="savings-play" class="px-6 pb-6"></div>
         </div>
 
 
@@ -910,7 +914,7 @@ canvas[data-interactive-line]:focus-visible { outline:2px solid var(--p-accent,#
                     </div>
                 </div>
 
-                <button type="button" id="open-chat"><i class="fas fa-comment-dots" aria-hidden="true"></i> Chat transaksi <span class="text-xs">· Mod Demo</span></button>
+                <button type="button" id="open-chat"><i class="fas fa-comment-dots" aria-hidden="true"></i> Chat transaksi</button>
                 <section id="profile-budget-card" aria-label="Bajet Bulanan" class="bg-white dark:bg-slate-800 rounded-3xl shadow-sleek p-2 mb-6">
                     <div class="p-4 border-b border-slate-50 dark:border-slate-700/50">
                         <div class="flex items-center justify-between mb-2">
@@ -947,6 +951,8 @@ canvas[data-interactive-line]:focus-visible { outline:2px solid var(--p-accent,#
                         <div class="profile-settings-clip"><div class="profile-settings-inner">
 <button type="button" id="profile-install-pwa" class="w-full min-h-[44px] px-4 py-3 rounded-xl" onclick="installPwa()">Pasang Poket Harian</button><p id="profile-install-help" class="text-sm" hidden></p>
 <form id="owner-logout-form" action="/auth/logout" method="post"><button type="submit" class="w-full min-h-[44px] px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-100 font-semibold">Log keluar</button></form>
+<div class="px-1 py-2"><p class="text-sm font-bold">Pilihan kategori yang diingat</p><p class="text-xs text-slate-400">Hanya pilihan yang anda sahkan dalam chat. Anda boleh padam bila-bila masa.</p><div id="choice-memory-list" class="mt-2"></div></div>
+<p id="app-build-version" class="text-xs text-slate-400 px-1">Versi aplikasi: savings-play-1 (28 Nov 2026)</p>
 <fieldset class="palette-settings" id="palette-settings">
 <legend>Tema Aplikasi</legend><p class="palette-help">Pilih warna kegemaran anda. Setiap tema menyokong mod cerah dan gelap.</p>
 <div class="palette-options"><label class="palette-option"><input class="palette-radio" type="radio" name="app-palette" value="default" onchange="selectAppPalette(this.value)"><span class="palette-card"><span class="palette-swatch palette-default" aria-hidden="true"></span><span><span class="palette-name">Default</span><span class="palette-caption">Warna asal indigo dan violet</span></span><span class="palette-check" aria-hidden="true">✓</span></span></label><label class="palette-option"><input class="palette-radio" type="radio" name="app-palette" value="cosmic" onchange="selectAppPalette(this.value)"><span class="palette-card"><span class="palette-swatch palette-cosmic" aria-hidden="true"></span><span><span class="palette-name">Cosmic Beauty</span><span class="palette-caption">Ungu kosmik dengan sentuhan magenta</span></span><span class="palette-check" aria-hidden="true">✓</span></span></label><label class="palette-option"><input class="palette-radio" type="radio" name="app-palette" value="night" onchange="selectAppPalette(this.value)"><span class="palette-card"><span class="palette-swatch palette-night" aria-hidden="true"></span><span><span class="palette-name">Star at Night</span><span class="palette-caption">Biru malam dengan aksen biru ais</span></span><span class="palette-check" aria-hidden="true">✓</span></span></label><label class="palette-option"><input class="palette-radio" type="radio" name="app-palette" value="autumn" onchange="selectAppPalette(this.value)"><span class="palette-card"><span class="palette-swatch palette-autumn" aria-hidden="true"></span><span><span class="palette-name">Autumn Color</span><span class="palette-caption">Jingga hangat dengan tona amber</span></span><span class="palette-check" aria-hidden="true">✓</span></span></label><label class="palette-option"><input class="palette-radio" type="radio" name="app-palette" value="glass" onchange="selectAppPalette(this.value)"><span class="palette-card"><span class="palette-swatch palette-glass" aria-hidden="true"></span><span><span class="palette-name">Glossy Glass</span><span class="palette-caption">Kaca lutsinar dengan kilauan indigo</span></span><span class="palette-check" aria-hidden="true">✓</span></span></label><label class="palette-option"><input class="palette-radio" type="radio" name="app-palette" value="pop" onchange="selectAppPalette(this.value)"><span class="palette-card"><span class="palette-swatch palette-pop" aria-hidden="true"></span><span><span class="palette-name">Ceria Pop</span><span class="palette-caption">Lime ceria, kad pastel &amp; teks tebal</span></span><span class="palette-check" aria-hidden="true">✓</span></span></label></div><p id="palette-save-status" role="status" aria-live="polite">Pilihan tema disimpan secara automatik pada peranti ini.</p></fieldset>                <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-sleek p-2">
@@ -1982,7 +1988,7 @@ canvas[data-interactive-line]:focus-visible { outline:2px solid var(--p-accent,#
         <!-- ========================================== -->
         <!-- BUTANG "+" TERAPUNG (diasingkan dari nav, hanya di tab Home) -->
         <!-- ========================================== -->
-        <button type="button" id="floating-chat-btn" aria-label="Buka Chat AI — Mod Demo" aria-controls="chat-panel" title="Chat AI — Mod Demo">
+        <button type="button" id="floating-chat-btn" aria-label="Buka Chat AI" aria-controls="chat-panel" title="Chat AI">
             <i class="fas fa-comment-dots" aria-hidden="true"></i>
             <span class="chat-sr-only">Chat AI</span>
         </button>
@@ -5823,6 +5829,7 @@ canvas[data-interactive-line]:focus-visible { outline:2px solid var(--p-accent,#
 
             recordSavingsSnapshot(total);
             renderSavingsTrend();
+            if (typeof renderSavingsPlay === 'function') renderSavingsPlay();
         }
 
         // ==========================================================
@@ -6501,9 +6508,11 @@ new MutationObserver(syncCompactThemeSwitch).observe(document.documentElement,{a
  <p id="chat-status" role="status" aria-live="polite"></p>
  <button type="button" id="chat-retry" hidden>Cuba semula</button><button type="button" id="chat-cancel-request" hidden>Tutup permintaan gagal</button></div>
 </section>
-<script src="js/phase1-app.js?v=categories-pwa-1"></script>
+<script src="js/phase1-app.js?v=savings-play-1"></script>
 
-<script src="js/chat-auto.js?v=categories-pwa-1"></script>
+<script src="js/chat-auto.js?v=savings-play-1"></script>
+<script src="js/savings-goals.js?v=savings-play-1"></script>
+<script src="js/savings-play.js?v=savings-play-1"></script>
 
 </body>
 </html>

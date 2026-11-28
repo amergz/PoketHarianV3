@@ -10,8 +10,10 @@
         'poket_savings_history','poket_debts','poket_debt_strategy','poket_debt_extra','poket_salary_commitments',
         'poket_salary_savings_income','poket_salary_savings_pct','poket_dismissed_bills','poket_payday_dismissed',
         'poket_filament_stock','poket_enabled_features','poket_history_advanced_expanded_v3',
-        'poket_chat_drafts_v1','poket_category_rules_v1','poket_commits_v1','poket_chat_session_v2','poket_chat_actions_v2'];
+        'poket_chat_drafts_v1','poket_category_rules_v1','poket_commits_v1','poket_chat_session_v2','poket_chat_actions_v2','poket_choice_memory_v1','poket_savings_play_v1'];
     const JOURNAL = 'poket_pending_write_v1';
+    // savings-goals.js loads after this file in the browser, so resolve its validator lazily.
+    const goalsValidator = v => (typeof module === 'object' && module.exports ? require('./savings-goals.js') : globalThis.PoketGoals).validate(v);
     const clone = x => JSON.parse(JSON.stringify(x));
     const object = x => x && typeof x === 'object' && !Array.isArray(x);
     function dateValid(s) {
@@ -40,6 +42,7 @@
             if (!Number.isFinite(Number(raw)) || Number(raw)<0 || (key.endsWith('_pct') && Number(raw)>100)) throw Error('Amaun tetapan tidak sah.'); return;
         }
         const v = JSON.parse(raw);
+        if (key === 'poket_savings_play_v1') { if (!goalsValidator) throw Error('Pengesah cabaran simpanan tidak dimuatkan.'); goalsValidator(v); return; }
         if (key === 'poket_plan') { if (!object(v) || !Number.isFinite(v.monthlyBudget) || v.monthlyBudget < 0 || typeof v.carryForward !== 'boolean') throw Error('Pelan bajet tidak sah.'); }
         else if (['poket_ui_prefs','poket_category_colors','poket_payday_dismissed','poket_commits_v1','poket_category_rules_v1','poket_chat_session_v2','poket_chat_actions_v2'].includes(key)) {
             if (!object(v)) throw Error('Tetapan objek tidak sah: '+key);
@@ -50,6 +53,7 @@
         } else {
             if (!Array.isArray(v)) throw Error('Senarai tidak sah: '+key);
             if(key==='poket_category_budgets_v1'){if(v.length>1000||v.some(b=>!object(b)||!['expense','income'].includes(b.type)||typeof b.category!=='string'||!b.category.trim()||!['salary','month'].includes(b.mode)||!dateValid(b.start)||!dateValid(b.end)||b.start>b.end||!Number.isSafeInteger(b.amount)||b.amount<0))throw Error('Bajet kategori tidak sah.');}
+            else if (key === 'poket_choice_memory_v1') { if (v.length>200 || v.some(m=>!object(m)||typeof m.key!=='string'||!m.key||typeof m.text!=='string'||m.text.length>100||!['expense','income'].includes(m.type)||typeof m.category!=='string'||!m.category||m.category.length>100)) throw Error('Memori pilihan tidak sah.'); }
             else if (key === 'poket_tx') { const ids=new Set(); v.forEach(t=>{validateTx(t,{requireId:true});if(ids.has(t.id))throw Error('ID transaksi pendua.');ids.add(t.id);}); }
             else if (['poket_expense_categories','poket_income_categories','poket_dismissed_bills','poket_enabled_features'].includes(key)) {
                 if(v.some(x=>typeof x!=='string'||!x.trim()) || (key.includes('_categories') && !v.length)) throw Error('Nama kategori/senarai tidak sah.');

@@ -21,5 +21,5 @@ test('DeepSeek simulated transport: non-thinking JSON, usage, invalid output, tr
  const {extract}=await import('../backend/deepseek.mjs');let calls=0;const payload={...ctx,message:'Makan RM12',requestId:'simulation'};
  const fetchImpl=async(url,o)=>{calls++;assert.equal(url,'https://api.deepseek.com/chat/completions');const b=JSON.parse(o.body);assert.equal(b.thinking.type,'disabled');assert.equal(b.response_format.type,'json_object');assert.equal(b.tools,undefined);return{ok:true,json:async()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify(result([op()]))}}],usage:{total_tokens:100}})}};const r=await extract(payload,{key:'test-only-not-real',fetchImpl});assert.equal(r.usage.total_tokens,100);assert.equal(calls,1);
  await assert.rejects(extract(payload,{key:'',fetchImpl}));await assert.rejects(extract(payload,{key:'test',fetchImpl:async()=>({ok:true,json:async()=>({choices:[{finish_reason:'stop',message:{content:'not json'}}]})})}));
- calls=0;await assert.rejects(extract(payload,{key:'test',fetchImpl:async()=>{calls++;return{ok:false,status:503}}}));assert.equal(calls,2);
+ calls=0;await assert.rejects(extract(payload,{key:'test',maxAttempts:2,fetchImpl:async()=>{calls++;return{ok:false,status:503}}}));assert.equal(calls,2);
 });
